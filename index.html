@@ -2,22 +2,200 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>健身記錄</title>
+<meta name="description" content="健身記錄：記組數重量次數、休息計時、依係數算每週各肌群訓練量">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFFDF6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#211E17" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="健身記錄">
 <style>
-  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-         font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif;
-         background: #f5f5f4; color: #1c1917; }
-  main { text-align: center; padding: 2rem; }
-  h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
-  p { margin: 0; color: #57534e; }
-  @media (prefers-color-scheme: dark) { body { background: #1c1917; color: #f5f5f4; } p { color: #a8a29e; } }
+/* 配色：米黃手帳（方格紙底、奶油白卡片、紙膠帶、螢光筆；主要按鈕是咖啡墨色）。
+   *-text 是放在同色淡底上的小字，比原色深一點才看得清楚；--band 是大標的螢光筆底線 */
+:root{color-scheme:light dark;
+--paper:#FAF4E4;--grid:#EADFC4;--surface:#FFFDF6;--surface2:#F4ECD8;--ink:#332E26;--muted:#726752;--line:#DED0B2;
+--blue:#2F6FD0;--blue-soft:#DCE8FA;--blue-text:#2559AE;--red-soft:#FAE2DB;--red-text:#A33826;--green-soft:#E2EEDE;--green-text:#35693C;
+--hi:#F7D257;--hi-soft:#FCEFC2;--hi-ink:#8A6A10;--hi-text:#6F5409;--on-hi:#2E2A24;--band:#F7D257;
+--tape:#BFD9E6;--good:#3A7241;--bad:#B8422F;--main:#6B4F2A;--on-main:#FFFDF6;--shade:rgba(51,46,38,.45);--stripe:rgba(255,255,255,.3);
+--sans:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Roboto Mono","PingFang TC","Microsoft JhengHei","Noto Sans TC",monospace}
+@media (prefers-color-scheme:dark){:root{
+--paper:#15130F;--grid:#1E1B15;--surface:#211E17;--surface2:#2B271E;--ink:#EFE7D5;--muted:#A99C84;--line:#3D3729;
+--blue:#7FAEF2;--blue-soft:#1E2C44;--blue-text:#7FAEF2;--red-soft:#3C241E;--red-text:#F0917E;--green-soft:#1F2E1D;--green-text:#8FBE86;
+--hi:#F7D257;--hi-soft:#3B3014;--hi-ink:#F0CB64;--hi-text:#F0CB64;--band:rgba(247,210,87,.3);
+--tape:#35505C;--good:#7FC08A;--bad:#F08E78;--main:#E2C393;--on-main:#2A2116;--shade:rgba(0,0,0,.6);--stripe:rgba(255,255,255,.1)}}
+*{box-sizing:border-box}
+html,body{margin:0;background-color:var(--paper);color:var(--ink);font:16.5px/1.6 var(--sans);-webkit-text-size-adjust:100%}
+body{min-height:100vh;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:26px 26px}
+button,input,select,textarea{font:inherit;color:inherit}
+p{margin:10px 0}
+a{color:var(--blue-text)}
+mark{background:linear-gradient(transparent 62%,var(--band) 62%,var(--band) 92%,transparent 92%);color:inherit;padding:0 .1em}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:2px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;align-items:center;gap:8px;min-height:56px}
+header h1{font-size:18px;font-weight:900;letter-spacing:.02em;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:none;border:0;color:var(--blue-text);font-size:15px;font-weight:700;padding:6px 10px;min-height:40px;border-radius:999px;cursor:pointer}
+header button:active{background:var(--hi-soft)}
+main{max-width:720px;margin:0 auto;padding:12px 12px calc(env(safe-area-inset-bottom) + 100px)}
+.card{position:relative;background:var(--surface);border:1.5px solid var(--line);border-radius:4px;box-shadow:2px 3px 0 var(--line);padding:14px 16px;margin:0 0 14px}
+.card.tape{margin-top:14px}
+.card.tape::before{content:"";position:absolute;top:-12px;left:22px;width:76px;height:22px;transform:rotate(-2.5deg);opacity:.85;background:repeating-linear-gradient(135deg,var(--stripe) 0 5px,transparent 5px 10px),var(--tape)}
+.card h2{font-size:17px;font-weight:900;margin:0 0 8px}
+.card>:first-child{margin-top:0}.card>:last-child{margin-bottom:0}
+.muted{color:var(--muted);font-size:14.5px}
+.small{font-size:13.5px}
+.row{display:flex;align-items:center;gap:10px}
+.row>.grow{flex:1;min-width:0}
+.row>h2.grow{margin:0}
+a.btn{color:inherit;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 16px;cursor:pointer;min-height:44px;font-weight:600}
+.btn:active{background:var(--hi-soft);border-color:var(--hi-ink)}
+.btn.primary,a.btn.primary{background:var(--main);border-color:var(--main);color:var(--on-main);font-weight:700}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.block{width:100%}
+.btn.sm{min-height:36px;padding:4px 13px;font-size:14.5px}
+.btn:disabled{opacity:.5;cursor:default}
+.list{list-style:none;margin:0;padding:0}
+.list>li{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.list>li:last-child{border-bottom:0}
+.list>li.tap{cursor:pointer}
+.list>li.tap:active{background:var(--hi-soft)}
+.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list>li>.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.list>li.wrap{flex-wrap:wrap;justify-content:flex-end}.list>li.wrap>.grow{flex:1 1 150px}
+.ico{width:38px;height:38px;border-radius:4px;background:var(--hi-soft);color:var(--hi-text);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;font-size:15.5px}
+.ico.in{background:var(--green-soft);color:var(--green-text)}.ico.tr{background:var(--blue-soft);color:var(--blue-text)}
+.amt,.big{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.amt{text-align:right;white-space:nowrap}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.date-h{font:700 13px/1.5 var(--mono);color:var(--muted);background:var(--paper);display:inline-block;padding:0 6px;margin:6px 0 4px}
+.big{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.35}
+.big .muted{letter-spacing:0;font-weight:400}
+.pill{display:inline-block;font-size:12px;font-weight:700;line-height:1.5;border-radius:4px;padding:1px 6px;background:var(--blue-soft);color:var(--blue-text);margin-left:4px;vertical-align:middle}
+.pill.warn{background:var(--red-soft);color:var(--red-text)}
+.pill.wait{background:var(--hi-soft);color:var(--hi-text)}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--surface);border-top:2px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;background:none;border:0;padding:7px 0 9px;font-size:13px;color:var(--muted);cursor:pointer}
+nav.tabs button b{display:block;width:46px;margin:0 auto 1px;border-radius:999px;font-size:18px;line-height:1.4;font-weight:400}
+nav.tabs button.on{color:var(--blue-text);font-weight:800}
+nav.tabs button.on b{background:var(--hi-soft)}
+.fab{position:fixed;right:max(16px,calc(50% - 344px));bottom:calc(env(safe-area-inset-bottom) + 78px);z-index:6;background:var(--main);color:var(--on-main);border:0;border-radius:999px;padding:13px 22px;font-size:17px;font-weight:800;box-shadow:2px 3px 0 var(--shade);cursor:pointer}
+label.f{display:block;margin:10px 0}
+label.f>span{display:block;font-size:13.5px;color:var(--muted);margin-bottom:4px}
+input[type=text],input[type=date],select,textarea{width:100%;border:1.5px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 11px;min-height:44px}
+textarea{min-height:64px;resize:vertical}
+::placeholder{color:var(--muted);opacity:.8}
+input:focus,select:focus,textarea:focus{outline:3px solid var(--hi);outline-offset:0;border-color:var(--hi-ink)}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
+.seg button{flex:1;border:0;background:none;padding:8px 4px;cursor:pointer;min-height:42px;border-radius:999px}
+.seg button.on{background:var(--hi);color:var(--on-hi);font-weight:800;box-shadow:inset 0 0 0 1.5px var(--hi-ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;margin:2px;flex:none;accent-color:var(--main)}
+.pick{display:flex;align-items:flex-start;gap:10px;background:var(--surface);border:1.5px solid var(--line);border-radius:8px;padding:11px 12px;margin:8px 0;cursor:pointer}
+.pick>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.pick .muted{display:block}
+.pick:has(input:checked){background:var(--hi-soft);border-color:var(--hi-ink)}
+.err{color:var(--bad);font-size:14.5px;min-height:1.4em;margin:6px 0}
+.sheet-bg{position:fixed;inset:0;background:var(--shade);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--paper);border-top:2px solid var(--line);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:8px 8px 0 0;padding:16px 16px 0}
+@media (min-width:700px){.sheet-bg{align-items:center}.sheet{border-radius:8px}}
+.sheet>h2,#ee>h2{margin:2px 0 10px;font-size:19px;font-weight:900}
+.sheet .actions{display:flex;gap:10px;margin-top:14px;position:sticky;bottom:0;background:var(--paper);padding:8px 0 calc(env(safe-area-inset-bottom) + 18px)}
+.sheet .actions .btn{flex:1}
+.sheet .actions.r13 .btn{box-sizing:border-box;min-width:0;flex:0 0 calc(25% - 2.5px)}
+.sheet .actions.r13 .btn.primary{flex-basis:calc(75% - 7.5px)}
+.sheet-bg.ask{z-index:25;align-items:center;padding:16px}
+.sheet-bg.ask .sheet{max-width:420px;border:2px solid var(--line);border-radius:8px}
+.sheet-bg.ask .actions{padding-bottom:16px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 146px);background:#332E26;color:#FFFDF6;border:1.5px solid #6B5F4A;padding:10px 16px;border-radius:8px;z-index:30;display:none;gap:12px;align-items:center;width:max-content;max-width:92vw}
+#toast button{background:none;border:0;color:#F7D257;font-weight:800;cursor:pointer;flex:none}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+.card:has(>table.t){overflow-x:auto}
+table.t th,table.t td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{color:var(--muted);font-weight:600;font-size:13px}
+table.t td:first-child{overflow-wrap:anywhere;min-width:4.2em}
+.bar{height:7px;border-radius:999px;background:var(--blue);margin-top:3px}
+.hero{text-align:center;padding:30px 10px 14px}
+.hero h2{font-size:30px;font-weight:900;letter-spacing:.04em;margin:8px 0 4px}
+.warnbox{background:var(--hi-soft);font-size:14.5px;border-left:5px solid var(--hi);border-radius:0 4px 4px 0;padding:10px 12px;margin:10px 0 14px}
+.warnbox .btn{margin-top:8px}
+#update{display:none;background:var(--hi);color:var(--on-hi);text-align:center;padding:9px;cursor:pointer;font-size:14.5px;font-weight:700}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:6px 0}.kv>span:nth-child(odd){color:var(--muted)}
+details.card>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;min-height:42px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::before{content:'▸';color:var(--muted)}
+details.card[open]>summary::before{content:'▾'}
+.item{border:1.5px dashed var(--line);border-radius:6px;padding:8px;margin:8px 0}
+.item input{width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;min-height:38px;cursor:pointer;color:inherit;font:inherit}
+.chip.on{background:var(--hi);color:var(--on-hi);border-color:var(--hi-ink);font-weight:700}
+.steps{padding-left:22px;margin:8px 0}.steps li{margin:8px 0}
+.linkbtn{background:none;border:0;color:var(--blue-text);text-decoration:underline;cursor:pointer;padding:4px 8px;font-size:inherit}
+.hidden{display:none!important}
+
+/* 健身記錄另外加的：組數表、休息計時、肌群標籤、訓練量長條 */
+.sets{width:100%;border-collapse:collapse;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.sets th{font-size:12.5px;color:var(--muted);font-weight:600;padding:2px 3px;text-align:center}
+.sets td{padding:3px;text-align:center;vertical-align:middle}
+.sets td.n{font:700 14px var(--mono);color:var(--muted);width:2.2em}
+.sets td.prev{font:13px var(--mono);color:var(--muted);white-space:nowrap}
+.sets input[type=text]{min-height:40px;padding:5px 4px;text-align:center;font-family:var(--mono);width:100%;min-width:0}
+.sets tr.done td{background:var(--green-soft)}
+.sets tr.done input[type=text]{background:transparent;border-color:transparent}
+.chk{width:42px;height:40px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer;font-size:18px;font-weight:800;color:var(--muted)}
+.sets tr.done .chk{background:var(--good);border-color:var(--good);color:var(--on-main)}
+.x{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;width:30px;height:40px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0}
+.tag{font-size:12px;font-weight:700;border-radius:4px;padding:1px 6px;background:var(--blue-soft);color:var(--blue-text)}
+.tag.s{background:var(--surface2);color:var(--muted)}
+#rest{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 58px);z-index:6;display:none;justify-content:center;padding:0 10px}
+#rest .in{display:flex;align-items:center;gap:8px;background:var(--main);color:var(--on-main);border-radius:999px;padding:6px 8px 6px 18px;box-shadow:2px 3px 0 var(--shade);max-width:560px;width:100%}
+#rest .t{font:800 22px var(--mono);flex:1}
+#rest button{background:var(--surface);color:var(--ink);border:0;border-radius:999px;min-height:40px;padding:4px 12px;font-weight:700;cursor:pointer}
+#rest.end .in{background:var(--good)}
+.vbar{height:9px;border-radius:999px;background:var(--blue);min-width:2px}
+.vbar.s{background:var(--hi)}
+.grid-v{display:grid;grid-template-columns:4.2em minmax(0,1fr) 3.6em;gap:4px 8px;align-items:center;font-variant-numeric:tabular-nums}
+.grid-v .num{text-align:right;font-family:var(--mono)}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) 7.4em 4.2em 30px;gap:6px;align-items:center;margin:6px 0}
+.mrow .seg button{min-height:38px;padding:4px 2px;font-size:14.5px}
+.mrow input[type=text]{min-height:38px;text-align:center;font-family:var(--mono)}
+.mrow select{min-height:38px;padding:5px 6px}
+.weeknav{display:flex;align-items:center;gap:8px}
+.weeknav b{flex:1;text-align:center}
+main.has-rest{padding-bottom:calc(env(safe-area-inset-bottom) + 160px)}
 </style>
 </head>
 <body>
-<main>
-  <h1>健身記錄</h1>
-  <p>網站製作中，敬請期待。</p>
-</main>
+<div id="update" role="button">有新版，點這裡更新</div>
+<header>
+  <h1 id="title">健身記錄</h1>
+  <span id="elapsed" class="muted small"></span>
+</header>
+<main id="view"><p class="muted">載入中…</p></main>
+<div id="rest" role="timer" aria-live="off"><div class="in"><span>休息</span><span class="t" id="rest-t">0:00</span><button data-act="rest-minus">−15</button><button data-act="rest-plus">＋15</button><button data-act="rest-skip">跳過</button></div></div>
+<nav class="tabs" id="tabs">
+  <button data-tab="train"><b>▶&#xFE0E;</b>訓練</button>
+  <button data-tab="lib"><b>☰</b>動作庫</button>
+  <button data-tab="vol"><b>▥</b>訓練量</button>
+  <button data-tab="settings"><b>⚙&#xFE0E;</b>設定</button>
+</nav>
+<div id="toast"><span id="toast-msg"></span><button id="toast-btn"></button></div>
+<div id="sheet-root"></div>
+<div id="ask-root"></div>
+<script src="exercises.js"></script>
+<script src="logic.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
