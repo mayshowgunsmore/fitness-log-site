@@ -1,7 +1,7 @@
 /* 離線用：把網站檔案存在手機上，沒網路也打得開（訓練資料本來就存在手機）。
    打開時直接用手機裡存著的那一份，新版在背景下載好才換：畫面上按「有新版，點這裡更新」就換；沒按的話，下次打開自動換。
    改了網站檔案一定要把 NAME 的版號加一（和 app.js 的 VERSION 一樣），不然手機會一直用舊的。 */
-const NAME = 'fl-0.1.0', VER = NAME.slice(3);
+const NAME = 'fl-0.2.0', VER = NAME.slice(3);
 const OWN = ['./', 'index.html', 'exercises.js', 'logic.js', 'store.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
